@@ -70,8 +70,11 @@ def main():
     segs = detect_segments(energy, times)
     print(f"\nStrongest frequency: {peak:.0f} Hz")
     print(f"Detected {len(segs)} ON segments around that frequency:")
-    for s, e in segs:
+    shown = segs if len(segs) <= 20 else segs[:10]
+    for s, e in shown:
         print(f"  {s:6.2f}s -> {e:6.2f}s  ({e - s:.2f}s)")
+    if len(segs) > len(shown):
+        print(f"  ... and {len(segs) - len(shown)} more (mostly very short blips)")
 
     structured, groups = check_pattern(segs)
     if structured:
