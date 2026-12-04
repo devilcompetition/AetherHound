@@ -76,7 +76,6 @@ Possible reasons (not verified):
 - The real-recording test was a single run with a laptop microphone and no SDR or ultrasonic microphone. The covert channel was not detectable in that test.
 - The RF channel was not tested (no SDR hardware). It is covered by research only.
 - Thresholds (`k = 6`, smoothing width 9, `min_duration = 0.15 s`, `tol = 0.3`) were chosen on simulated data and may need tuning on real data.
-
 ## 7. Next steps
 
 - Run the PyTorch autoencoder and complete section 4.
