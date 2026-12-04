@@ -42,13 +42,23 @@ Observations:
 
 ## 4. PyTorch autoencoder results
 
-| Model | Recall (amp 0.1) | Recall (amp 0.02) | False-positive rate |
-|---|---|---|---|
-| PCA baseline | 1.00 | 0.70 | 0.00 |
-| PyTorch autoencoder | [fill in after running `python ml/evaluate.py`] | [fill in] | [fill in] |
+Training: `python ml/train.py --simulate 120` on 10,332 simulated normal frames,
+40 epochs. Training loss went from 0.998 to 0.830 and the threshold was 1.232.
 
-Training command: `python ml/train.py --simulate 120`. Final training loss:
-[fill in]. Threshold: [fill in].
+| Model | TP | FP | TN | FN | Recall | False-positive rate |
+|---|---|---|---|---|---|---|
+| PCA baseline, amp 0.10 | 20 | 0 | 20 | 0 | 1.00 | 0.00 |
+| PyTorch autoencoder, amp 0.10 | 20 | 0 | 20 | 0 | 1.00 | 0.00 |
+| PCA baseline, amp 0.02 | 14 | 0 | 20 | 6 | 0.70 | 0.00 |
+| PyTorch autoencoder, amp 0.02 | 8 | 0 | 20 | 12 | 0.40 | 0.00 |
+
+Both models detect strong covert signals with no false alarms. On the weakest
+signal tested (amplitude 0.02), the autoencoder missed more signals (recall
+0.40) than the PCA baseline (recall 0.70). Possible reasons, not verified: the
+simulated normal hum is mostly independent noise, so a nonlinear model has
+little to gain over PCA, and the autoencoder may partly reconstruct the weak
+tone. Training length, bottleneck size and the threshold multiplier were not
+tuned. These results are on simulated data only.
 
 ## 5. Test on a real recording (laptop microphone)
 
