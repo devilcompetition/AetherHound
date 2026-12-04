@@ -1,1 +1,84 @@
-# model metrics, false positive rate
+# Model Evaluation
+
+This document records how the AetherHound detector was evaluated, what the
+results were, and what they do and do not show. All numbers in the simulated
+tables were produced with `ml/evaluate.py`. The real-recording result is from
+one manual test.
+
+## 1. What was evaluated
+
+| Component | What it does |
+|---|---|
+| Feature extraction (`ml/dataset.py`) | Spectrogram frames reduced to 64 frequency bins in dB, normalised with statistics from normal data only |
+| PCA baseline (`ml/baseline.py`) | Linear reconstruction model (8 components). A linear autoencoder is equivalent to PCA, so this is the baseline for the neural autoencoder |
+| PyTorch autoencoder (`ml/autoencoder.py`, `ml/train.py`) | 64 -> 32 -> 8 -> 32 -> 64 network trained on normal frames only |
+| Detector (`ml/detect.py`) | Per-frame reconstruction error, smoothed over 9 frames, thresholded at mean + 6 standard deviations of the normal training errors, then ON/OFF segments and a structured-pattern check (`check_pattern`) |
+
+A recording raises an alert only when the anomalous segments form a structured
+on/off pattern (few distinct durations), not for any single high-error frame.
+
+## 2. Test setup (simulated data)
+
+- **NORMAL** trial: 10 s of simulated server hum (steady 120 Hz and 240 Hz tones plus broadband noise).
+- **COVERT** trial: the same hum plus a 1000 Hz tone keyed in Morse ("SOS", 0.3 s unit).
+- 20 trials per class, with different random seeds from the training data.
+- Training data for the baseline: 30 s of simulated normal hum only.
+- Metrics are per recording: an alert on a COVERT trial is a true positive, an alert on a NORMAL trial is a false positive.
+
+## 3. Results on simulated data (PCA baseline)
+
+| Tone amplitude | TP | FP | TN | FN | Precision | Recall | False-positive rate |
+|---|---|---|---|---|---|---|---|
+| 0.10 (strong) | 20 | 0 | 20 | 0 | 1.00 | 1.00 | 0.00 |
+| 0.05 | 20 | 0 | 20 | 0 | 1.00 | 1.00 | 0.00 |
+| 0.02 (weak) | 14 | 0 | 20 | 6 | 1.00 | 0.70 | 0.00 |
+
+Observations:
+
+- The detector found every strong covert signal and raised no false alarm on 20 normal recordings.
+- At the weakest amplitude tested (0.02), 6 of 20 covert signals were missed.
+- The detected frequency was close to the real tone (about 1001 Hz for a 1000 Hz tone).
+- Smoothing the error over several frames mattered: without it, a single keyed pulse was split into many short segments and the pattern was not recognised. This is the main false-positive/false-negative reduction step so far.
+
+## 4. PyTorch autoencoder results
+
+| Model | Recall (amp 0.1) | Recall (amp 0.02) | False-positive rate |
+|---|---|---|---|
+| PCA baseline | 1.00 | 0.70 | 0.00 |
+| PyTorch autoencoder | [fill in after running `python ml/evaluate.py`] | [fill in] | [fill in] |
+
+Training command: `python ml/train.py --simulate 120`. Final training loss:
+[fill in]. Threshold: [fill in].
+
+## 5. Test on a real recording (laptop microphone)
+
+Setup: 30 s of normal room sound and a 95 s recording made while
+`mock_malware/fan_pulse.py --message SOS --unit 3` loaded the CPU, both with the
+built-in laptop microphone.
+
+| Method | Result |
+|---|---|
+| Tone detector (`cli/waterfall.py`) | Locked onto a constant 345 Hz tone present in both recordings. No structured pattern found in either |
+| Slow-envelope matcher (`cli/envelope.py`) | Best correlation with the SOS pattern r = 0.08 (offset 3.5 s) for the fan recording, versus r = 0.18 for the 30 s control. Sound level range was only about 0.5 dB over 95 s |
+
+**Conclusion:** the SOS pattern was not detected in the real recording.
+
+Possible reasons (not verified):
+
+- Fan speed follows CPU temperature slowly, so 3 s pulses may not change the fan noise.
+- Laptop microphone noise suppression may remove steady fan noise.
+- The microphone level was very low (about -67 dB).
+- The 30 s control was shorter than the 81 s pattern, so it is not a perfectly fair comparison.
+
+## 6. Limitations
+
+- Results in section 3 are on simulated signals. They show that the pipeline logic works, not that it works on real server rooms.
+- The real-recording test was a single run with a laptop microphone and no SDR or ultrasonic microphone. The covert channel was not detectable in that test.
+- The RF channel was not tested (no SDR hardware). It is covered by research only.
+- Thresholds (`k = 6`, smoothing width 9, `min_duration = 0.15 s`, `tol = 0.3`) were chosen on simulated data and may need tuning on real data.
+
+## 7. Next steps
+
+- Run the PyTorch autoencoder and complete section 4.
+- Test a sustained CPU load (for example 60 s) to check whether the fan noise changes in the recording at all.
+- Repeat the real test with a different microphone and a pulse-free control of equal length.
