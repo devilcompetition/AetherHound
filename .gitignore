@@ -11,3 +11,6 @@ data/raw/
 
 # But keep small sample clips
 !data/samples/*.wav
+
+# Detection logs written by ml/detect.py (not committed)
+logs/
